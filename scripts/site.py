@@ -319,7 +319,14 @@ for it in por_ordem:
     for nome, ext in re.findall(r'!\[\]\(/img/(img\d+)\.(\w+)\)', it['corpo']):
         if os.path.exists(f'{S}/img/{nome}.{ext}'):
             fotos.append(dict(src=f'img/{nome}.{ext}', t=it['titulo'], s=it['slug']))
-show = dict(fotos=fotos, musicas=[dict(src=f'musicas/{c}.mp3', t=t, capa=f'musicas/{c}.jpg') for t, _, c, _ in MUSICAS])
+# imagens novas (assets/slideshow): so no slideshow, depois dos desenhos do livro
+NOVAS = [('abraco-a-mesa', 'Um abraço à mesa'), ('oracao-diante-do-altar', 'Oração diante do altar'),
+         ('abraco-memorias-e-receitas', 'Abraço com o livro Memórias e Receitas'),
+         ('entrevista-no-estudio-fiuza', 'Entrevista no Estúdio Fiuzá'),
+         ('zelinda-autografa-o-livro', 'Zelinda autografa o livro'), ('celebracao-em-familia', 'Celebração em família')]
+shutil.copytree(ROOT + '/assets/slideshow', S + '/slideshow')
+novas = [dict(src=f'slideshow/{c}.jpg', t=t, s='') for c, t in NOVAS]
+show = dict(fotos=fotos + novas, musicas=[dict(src=f'musicas/{c}.mp3', t=t, capa=f'musicas/{c}.jpg') for t, _, c, _ in MUSICAS])
 IC = lambda d, extra='', t=22: f'<svg viewBox="0 0 24 24" width="{t}" height="{t}" aria-hidden="true" {extra}><path d="{d}"/></svg>'
 fotos_html = f'''<h1 class="script" style="text-align:center">Slideshow</h1>
 <div class="show" id="show"><div class="tela">
@@ -331,7 +338,7 @@ fotos_html = f'''<h1 class="script" style="text-align:center">Slideshow</h1>
 <button type="button" data-acao="prox" aria-label="Próxima música">{IC("M16 5h2v14h-2zM14.5 12 5 5v14z")}</button>
 <button type="button" data-acao="tela" aria-label="Tela cheia">{IC("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"')}</button></div>
 <audio id="som" preload="none"></audio></div>
-<p class="leg" style="text-align:center;margin-top:16px">{len(fotos)} desenhos do livro e {len(MUSICAS)} músicas, em loop. Dica: na TV ou no computador, use a tela cheia.</p>
+<p class="leg" style="text-align:center;margin-top:16px">{len(fotos) + len(novas)} imagens e {len(MUSICAS)} músicas, em loop. Dica: na TV ou no computador, use a tela cheia.</p>
 <script>window.SHOW={json.dumps(show, ensure_ascii=False).replace("</", "<\\/")}</script>'''
 open(S + '/fotos.html', 'w', encoding='utf-8').write(pagina('Slideshow', fotos_html, 'o'))
 
