@@ -16,7 +16,15 @@ im.onload=function(){a.classList.remove('on');b.classList.add('on');cam=1-cam};i
 b.querySelector('figcaption').innerHTML=f.s?'<a href="r-'+f.s+'.html">'+esc(f.t)+'</a>':esc(f.t);
 (new Image()).src=F[(fi+1)%F.length].src};
 var relogio=function(){clearInterval(timer);if(toca)timer=setInterval(function(){mostra(fi+1)},7000)};
-var musica=function(k){mi=(k+M.length)%M.length;som.src=M[mi].src;document.getElementById('show-musica').textContent=M[mi].t;sh.querySelector('.disco').src=M[mi].capa;if(toca)som.play().catch(function(){})};
+var lt=document.getElementById('show-letra'),ltBt=sh.querySelector('[data-acao=letra]'),mexeu=0;
+var poeLetra=function(){lt.querySelector('.lt-topo b').textContent=M[mi].t;lt.querySelector('.estrofes').innerHTML=M[mi].l||'<p class="sem">Letra ainda não disponível.</p>';lt.scrollTop=0};
+var comLetra=function(on){sh.classList.toggle('com-letra',on);ltBt.setAttribute('aria-pressed',on);try{localStorage.setItem('zelinda-letra',on?'1':'0')}catch(e){}};
+var musica=function(k){mi=(k+M.length)%M.length;som.src=M[mi].src;document.getElementById('show-musica').textContent=M[mi].t;sh.querySelector('.disco').src=M[mi].capa;poeLetra();if(toca)som.play().catch(function(){})};
+poeLetra();try{if(localStorage.getItem('zelinda-letra')==='1')comLetra(true)}catch(e){}
+/* sem sincronia com a musica: a letra so desce devagar conforme a musica avanca (para quando a pessoa rola com a mao) */
+['wheel','touchstart','keydown'].forEach(function(ev){lt.addEventListener(ev,function(){mexeu=Date.now()},{passive:true})});
+som.addEventListener('timeupdate',function(){if(!sh.classList.contains('com-letra')||!som.duration||Date.now()-mexeu<10000)return;
+var max=lt.scrollHeight-lt.clientHeight,p=Math.min(1,Math.max(0,(som.currentTime-15)/(som.duration-45)));if(max>0)lt.scrollTop=Math.round(p*max)});
 var tocar=function(){toca=true;sh.classList.add('tocando','iniciado');if(!som.src)musica(mi);som.play().catch(function(){});relogio();
 sh.querySelector('[data-acao=play]').setAttribute('aria-label','Pausar');if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){trava=l}).catch(function(){})};
 var pausar=function(){toca=false;sh.classList.remove('tocando');som.pause();relogio();sh.querySelector('[data-acao=play]').setAttribute('aria-label','Tocar');if(trava){trava.release();trava=null}};
@@ -24,6 +32,7 @@ som.addEventListener('ended',function(){musica(mi+1)});
 sh.querySelector('.comecar').addEventListener('click',tocar);
 sh.querySelectorAll('.barra button').forEach(function(b){b.addEventListener('click',function(){var a=b.dataset.acao;
 if(a==='play')toca?pausar():tocar();else if(a==='ant')musica(mi-1);else if(a==='prox')musica(mi+1);
+else if(a==='letra')comLetra(!sh.classList.contains('com-letra'));
 else if(a==='tela'){if(document.fullscreenElement)document.exitFullscreen();else if(sh.requestFullscreen)sh.requestFullscreen()}})});
 if(!sh.requestFullscreen)sh.querySelector('[data-acao=tela]').hidden=true;
 document.addEventListener('keydown',function(e){if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'){mostra(fi+1);relogio()}else if(e.key==='ArrowLeft'){mostra(fi-1);relogio()}});

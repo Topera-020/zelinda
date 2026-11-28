@@ -171,8 +171,8 @@ def player(t, vid, capa):
             f'<span class="play"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#fff"/></svg></span></button>')
 
 
-def letra(t, capa):
-    """assets/letras/<capa>.txt -> janela com a letra. Linha em branco separa estrofes,
+def estrofes(capa):
+    """assets/letras/<capa>.txt -> HTML das estrofes ('' se nao tem letra). Linha em branco separa estrofes,
     [Refrão] vira rotulo e (texto entre parenteses) vira indicacao em italico."""
     arq = f'{ROOT}/assets/letras/{capa}.txt'
     if not os.path.exists(arq):
@@ -189,10 +189,18 @@ def letra(t, capa):
             else:
                 linhas.append(E(l))
         estrofes.append('<p>' + '<br>'.join(linhas).replace('</span><br>', '</span>') + '</p>')
+    return ''.join(estrofes)
+
+
+def letra(t, capa):
+    """botao "Ver a letra" + janela com a letra"""
+    html_letra = estrofes(capa)
+    if not html_letra:
+        return ''
     return (f'<button class="ver-letra" type="button" data-dlg="letra-{capa}">♪ Ver a letra</button>'
             f'<dialog class="letra" id="letra-{capa}" aria-label="Letra de {E(t)}"><div class="letra-topo"><img src="musicas/{capa}.jpg" alt="">'
             f'<div><small>Letra</small><h2>{E(t)}</h2></div><button class="fechar" type="button" aria-label="Fechar">×</button></div>'
-            f'<div class="estrofes">{"".join(estrofes)}</div></dialog>')
+            f'<div class="estrofes">{html_letra}</div></dialog>')
 
 
 def musica_card(m, com_historia=True):
@@ -326,16 +334,18 @@ NOVAS = [('abraco-a-mesa', 'Um abraço à mesa'), ('oracao-diante-do-altar', 'Or
          ('zelinda-autografa-o-livro', 'Zelinda autografa o livro'), ('celebracao-em-familia', 'Celebração em família')]
 shutil.copytree(ROOT + '/assets/slideshow', S + '/slideshow')
 novas = [dict(src=f'slideshow/{c}.jpg', t=t, s='') for c, t in NOVAS]
-show = dict(fotos=fotos + novas, musicas=[dict(src=f'musicas/{c}.mp3', t=t, capa=f'musicas/{c}.jpg') for t, _, c, _ in MUSICAS])
+show = dict(fotos=fotos + novas, musicas=[dict(src=f'musicas/{c}.mp3', t=t, capa=f'musicas/{c}.jpg', l=estrofes(c)) for t, _, c, _ in MUSICAS])
 IC = lambda d, extra='', t=22: f'<svg viewBox="0 0 24 24" width="{t}" height="{t}" aria-hidden="true" {extra}><path d="{d}"/></svg>'
 fotos_html = f'''<h1 class="script" style="text-align:center">Slideshow</h1>
-<div class="show" id="show"><div class="tela">
-<figure class="slide on"><img src="capa.jpg" alt=""><figcaption>{E(fotos[0]["t"])}</figcaption></figure><figure class="slide"><img alt=""><figcaption></figcaption></figure>
+<div class="show" id="show"><div class="tela"><div class="fotos-area">
+<figure class="slide on"><img src="capa.jpg" alt=""><figcaption>{E(fotos[0]["t"])}</figcaption></figure><figure class="slide"><img alt=""><figcaption></figcaption></figure></div>
+<aside class="letra-show" id="show-letra" aria-label="Letra da música"><div class="lt-topo"><small>Letra</small><b></b></div><div class="estrofes"></div></aside>
 <button class="comecar" type="button"><span class="play">{IC("M8 5v14l11-7z", 'fill="#fff"', 40)}</span>Começar</button></div>
 <div class="barra"><img class="disco" src="{show["musicas"][0]["capa"]}" alt=""><div class="agora"><small>Tocando</small><b id="show-musica">{E(MUSICAS[0][0])}</b></div>
 <button type="button" data-acao="ant" aria-label="Música anterior">{IC("M6 5h2v14H6zM9.5 12 19 5v14z")}</button>
 <button type="button" data-acao="play" aria-label="Tocar">{IC("M8 5v14l11-7z", 'class="i-play"')}{IC("M7 5h4v14H7zM13 5h4v14h-4z", 'class="i-pausa"')}</button>
 <button type="button" data-acao="prox" aria-label="Próxima música">{IC("M16 5h2v14h-2zM14.5 12 5 5v14z")}</button>
+<button type="button" data-acao="letra" class="txt" aria-pressed="false" aria-label="Letra da música" title="Mostrar a letra ao lado das fotos">♪<span class="pal"> Letra</span></button>
 <button type="button" data-acao="tela" aria-label="Tela cheia">{IC("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"')}</button></div>
 <audio id="som" preload="none"></audio></div>
 <p class="leg" style="text-align:center;margin-top:16px">{len(fotos) + len(novas)} imagens e {len(MUSICAS)} músicas, em loop. Dica: na TV ou no computador, use a tela cheia.</p>
@@ -471,7 +481,11 @@ dialog.letra{width:calc(100% - 28px);max-width:560px;max-height:86vh;padding:0;o
 .estrofes{padding:18px 22px 24px;font:17px/1.6 Lora,serif;text-align:center}.estrofes p{margin:0 0 1.2em}.rot{display:block;font:600 12px Lora,serif;text-transform:uppercase;letter-spacing:.12em;color:var(--ouro)}.dir{color:var(--suave)}
 .musica-hist{margin:30px 0 6px;padding-top:18px;border-top:3px dotted var(--ouro)}.musica-hist>h2{font-size:30px;margin:0 0 12px;color:var(--verm)}.musica-hist .musica{max-width:360px}
 .show{max-width:980px;margin:0 auto;background:var(--papel);border:2px solid var(--verm);border-radius:18px;outline:4px solid var(--creme);box-shadow:0 0 0 6px var(--ouro);overflow:hidden}
-.tela{position:relative;height:min(68vh,640px);background:#fffdf8}
+.tela{position:relative;display:flex;height:min(68vh,640px);background:#fffdf8}.fotos-area{position:relative;flex:1;min-width:0}
+.letra-show{display:none;flex:none;width:36%;max-width:420px;overflow-y:auto;border-left:2px dotted var(--ouro);background:var(--papel)}.show.com-letra .letra-show{display:block}.show.com-letra{max-width:1200px}
+.lt-topo{position:sticky;top:0;padding:12px 16px 8px;background:var(--papel);text-align:center;border-bottom:1px solid rgba(201,162,74,.45)}.lt-topo small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--suave)}.lt-topo b{font:400 26px/1.15 Playball,cursive;color:var(--verm)}
+.letra-show .estrofes{padding:14px 16px 40px;font-size:16px;line-height:1.55}.letra-show .sem{color:var(--suave);font-style:italic}
+.barra button.txt{width:auto;gap:6px;padding:0 16px;font:600 15px Lora,serif}.barra button.txt[aria-pressed=true]{background:var(--verm);color:#fff}
 .slide{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;padding:18px 18px 12px;opacity:0;transition:opacity 1.2s ease}.slide.on{opacity:1}
 .slide img{flex:1;min-height:0;width:100%;object-fit:contain;mix-blend-mode:multiply}.slide figcaption{margin-top:10px;font:italic 17px/1.3 Lora,serif;color:var(--suave);text-align:center}.slide figcaption a{color:var(--verm)}
 .comecar{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(253,248,238,.6);border:0;font:400 40px Playball,cursive;color:var(--verm);cursor:pointer}
@@ -481,7 +495,7 @@ dialog.letra{width:calc(100% - 28px);max-width:560px;max-height:86vh;padding:0;o
 .barra button{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--verm);background:var(--papel);color:var(--verm);fill:currentColor;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.barra button:hover{background:var(--creme)}
 .barra button[data-acao=play]{width:50px;height:50px;background:var(--verm);color:#fff}.barra button[data-acao=play]:hover{background:var(--vermesc)}
 .i-pausa{display:none}.show.tocando .i-pausa{display:block}.show.tocando .i-play{display:none}
-.show:fullscreen{max-width:none;border:0;border-radius:0;outline:0;box-shadow:none;display:flex;flex-direction:column}.show:fullscreen .tela{height:auto;flex:1}.show:fullscreen .slide figcaption{font-size:22px}
+.show:fullscreen{max-width:none;border:0;border-radius:0;outline:0;box-shadow:none;display:flex;flex-direction:column}.show:fullscreen .tela{height:auto;flex:1;min-height:0}.show:fullscreen .slide figcaption{font-size:22px}.show:fullscreen .letra-show{max-width:560px}.show:fullscreen .letra-show .estrofes{font-size:21px}.show:fullscreen .lt-topo b{font-size:34px}
 .jogo{max-width:900px;margin:0 auto}.jogo-topo{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin:20px auto 14px}
 .niveis{display:flex;gap:6px}.niveis button{background:var(--papel);border:2px solid var(--verm);color:var(--verm);border-radius:999px;padding:5px 16px;font:inherit;cursor:pointer}.niveis button.on{background:var(--verm);color:#fff}
 .placar{display:flex;gap:18px;color:var(--suave)}.placar b{color:var(--verm);font-size:22px}
@@ -554,7 +568,7 @@ main{padding:20px 14px 40px}
 .item{padding:6px 16px 26px}.item h1{font-size:34px}
 .passos{grid-template-columns:1fr}.nav-p{text-align:left}
 .lista{columns:1}
-.tela{height:60vh}.slide{padding:12px 10px 8px}.slide figcaption{font-size:15px}.barra{gap:6px;padding:8px 10px}.disco{width:40px;height:40px}.barra button{width:38px;height:38px}.barra button[data-acao=play]{width:44px;height:44px}.comecar{font-size:32px}
+.tela{height:60vh}.slide{padding:12px 10px 8px}.slide figcaption{font-size:15px}.show.com-letra .tela{flex-direction:column;height:80vh}.show.com-letra .letra-show{width:auto;max-width:none;height:42%;border-left:0;border-top:2px dotted var(--ouro)}.barra button.txt{width:38px;padding:0;font-size:18px}.barra button.txt .pal{display:none}.barra{gap:6px;padding:8px 10px}.disco{width:40px;height:40px}.barra button{width:38px;height:38px}.barra button[data-acao=play]{width:44px;height:44px}.comecar{font-size:32px}
 .musicas{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.musica{padding:8px}.musica h2{font-size:21px}.yt .play{width:48px;height:48px;margin:-24px 0 0 -24px}.yt .play svg{width:22px;height:22px}
 .hero-img{transform:none}
 .galeria{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.desenho{padding:7px;gap:6px}.desenho figcaption{font-size:14px}.acoes{gap:5px}.acoes .botao{padding:7px 4px;font-size:14px}.pdf-todos .botao{white-space:normal;text-align:center}
@@ -582,7 +596,15 @@ im.onload=function(){a.classList.remove('on');b.classList.add('on');cam=1-cam};i
 b.querySelector('figcaption').innerHTML=f.s?'<a href="r-'+f.s+'.html">'+esc(f.t)+'</a>':esc(f.t);
 (new Image()).src=F[(fi+1)%F.length].src};
 var relogio=function(){clearInterval(timer);if(toca)timer=setInterval(function(){mostra(fi+1)},7000)};
-var musica=function(k){mi=(k+M.length)%M.length;som.src=M[mi].src;document.getElementById('show-musica').textContent=M[mi].t;sh.querySelector('.disco').src=M[mi].capa;if(toca)som.play().catch(function(){})};
+var lt=document.getElementById('show-letra'),ltBt=sh.querySelector('[data-acao=letra]'),mexeu=0;
+var poeLetra=function(){lt.querySelector('.lt-topo b').textContent=M[mi].t;lt.querySelector('.estrofes').innerHTML=M[mi].l||'<p class="sem">Letra ainda não disponível.</p>';lt.scrollTop=0};
+var comLetra=function(on){sh.classList.toggle('com-letra',on);ltBt.setAttribute('aria-pressed',on);try{localStorage.setItem('zelinda-letra',on?'1':'0')}catch(e){}};
+var musica=function(k){mi=(k+M.length)%M.length;som.src=M[mi].src;document.getElementById('show-musica').textContent=M[mi].t;sh.querySelector('.disco').src=M[mi].capa;poeLetra();if(toca)som.play().catch(function(){})};
+poeLetra();try{if(localStorage.getItem('zelinda-letra')==='1')comLetra(true)}catch(e){}
+/* sem sincronia com a musica: a letra so desce devagar conforme a musica avanca (para quando a pessoa rola com a mao) */
+['wheel','touchstart','keydown'].forEach(function(ev){lt.addEventListener(ev,function(){mexeu=Date.now()},{passive:true})});
+som.addEventListener('timeupdate',function(){if(!sh.classList.contains('com-letra')||!som.duration||Date.now()-mexeu<10000)return;
+var max=lt.scrollHeight-lt.clientHeight,p=Math.min(1,Math.max(0,(som.currentTime-15)/(som.duration-45)));if(max>0)lt.scrollTop=Math.round(p*max)});
 var tocar=function(){toca=true;sh.classList.add('tocando','iniciado');if(!som.src)musica(mi);som.play().catch(function(){});relogio();
 sh.querySelector('[data-acao=play]').setAttribute('aria-label','Pausar');if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){trava=l}).catch(function(){})};
 var pausar=function(){toca=false;sh.classList.remove('tocando');som.pause();relogio();sh.querySelector('[data-acao=play]').setAttribute('aria-label','Tocar');if(trava){trava.release();trava=null}};
@@ -590,6 +612,7 @@ som.addEventListener('ended',function(){musica(mi+1)});
 sh.querySelector('.comecar').addEventListener('click',tocar);
 sh.querySelectorAll('.barra button').forEach(function(b){b.addEventListener('click',function(){var a=b.dataset.acao;
 if(a==='play')toca?pausar():tocar();else if(a==='ant')musica(mi-1);else if(a==='prox')musica(mi+1);
+else if(a==='letra')comLetra(!sh.classList.contains('com-letra'));
 else if(a==='tela'){if(document.fullscreenElement)document.exitFullscreen();else if(sh.requestFullscreen)sh.requestFullscreen()}})});
 if(!sh.requestFullscreen)sh.querySelector('[data-acao=tela]').hidden=true;
 document.addEventListener('keydown',function(e){if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'){mostra(fi+1);relogio()}else if(e.key==='ArrowLeft'){mostra(fi-1);relogio()}});
