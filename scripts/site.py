@@ -346,7 +346,7 @@ open(S + '/fotos.html', 'w', encoding='utf-8').write(pagina('Slideshow', fotos_h
 from PIL import Image
 os.makedirs(S + '/mini', exist_ok=True); os.makedirs(S + '/colorir', exist_ok=True)
 cartas, desenhos, vistos = [], [], set()
-for f in fotos[1:]:
+for f in fotos[1:] + novas:  # novas entram na galeria, mas nao no jogo
     if f['src'] in vistos:
         continue
     vistos.add(f['src'])
@@ -360,7 +360,8 @@ for f in fotos[1:]:
     desenhos.append(dict(f, nome=nome, baixar=baixar, w=im.width, h=im.height))
     im.thumbnail((360, 360), Image.LANCZOS)
     im.save(f'{S}/mini/{nome}.jpg', quality=84, optimize=True)
-    cartas.append(dict(src=f'mini/{nome}.jpg', t=f['t'], s=f['s']))
+    if f not in novas:
+        cartas.append(dict(src=f'mini/{nome}.jpg', t=f['t'], s=f['s']))
 jogo_html = f'''<h1 class="script" style="text-align:center">Jogo da memória</h1>
 <p class="lead" style="text-align:center">Vire duas cartas e encontre os pares de desenhos do livro. Cada par leva a uma história.</p>
 <div class="jogo" id="jogo"><div class="jogo-topo">
@@ -392,7 +393,7 @@ gal = ''.join(
     f'<a class="botao claro" href="imprimir.html?d={k}&amp;p=1">Imprimir</a></div></figure>'
     for k, d in enumerate(desenhos, 1))
 galeria_html = f'''<h1 class="script" style="text-align:center">Galeria de desenhos</h1>
-<p class="lead" style="text-align:center">Os {len(desenhos)} desenhos do livro para baixar, imprimir e as crianças pintarem.</p>
+<p class="lead" style="text-align:center">Os {len(desenhos)} desenhos para baixar, imprimir e as crianças pintarem.</p>
 <p class="pdf-todos"><a class="botao" href="desenhos-para-colorir.pdf" download="Desenhos para colorir - Zelinda.pdf">Baixar todos para imprimir</a><span class="leg">PDF · {len(desenhos)} páginas · {pdf_mb} MB · um desenho por folha</span></p>
 <div class="galeria">{gal}</div>'''
 open(S + '/galeria.html', 'w', encoding='utf-8').write(pagina('Galeria de desenhos', galeria_html, 'g'))
